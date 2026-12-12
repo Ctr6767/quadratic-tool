@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二次函数化简与分析工具（根号精确版）</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    min-height:100vh;padding:28px 16px;color:#2d3748;
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  h1{color:#fff;text-align:center;font-size:25px;font-weight:700;letter-spacing:1px}
+  .sub{color:rgba(255,255,255,.82);text-align:center;font-size:13px;margin:8px 0 22px;line-height:1.7}
+  .card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 12px 30px rgba(0,0,0,.18);margin-bottom:18px}
+  .input-row{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text]{
+    flex:1;min-width:200px;padding:14px 16px;font-size:17px;border:2px solid #e2e8f0;
+    border-radius:10px;outline:none;transition:.2s;font-family:inherit;color:#2d3748;
+  }
+  input[type=text]:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,234,.15)}
+  button{
+    padding:14px 26px;font-size:16px;font-weight:600;border:none;border-radius:10px;cursor:pointer;
+    background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;transition:.2s;font-family:inherit;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(102,126,234,.45)}
+  button:active{transform:translateY(0)}
+  .examples{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .examples span{font-size:13px;color:#a0aec0}
+  .chip{
+    padding:6px 12px;font-size:13px;border-radius:20px;background:#f0f2f8;color:#5a67d8;
+    border:1px solid #e2e8f0;cursor:pointer;transition:.2s;user-select:none;
+  }
+  .chip:hover{background:#e8ebfa;border-color:#c3cbf5}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:620px){.two-col{grid-template-columns:1fr}}
+  .fbox{
+    background:linear-gradient(135deg,#f7f9ff,#eef2ff);border:1px solid #e0e7ff;
+    border-radius:12px;padding:16px 18px;
+  }
+  .flabel{font-size:12px;color:#7c86b8;letter-spacing:1px;margin-bottom:10px;font-weight:600}
+  .formula{font-size:21px;font-weight:600;color:#312e81;word-break:break-all;line-height:1.55}
+  .coef-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  .coef{
+    background:#fafbff;border:1px solid #edf0f9;border-radius:10px;padding:10px 14px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .coef span{color:#8b93b8;font-style:italic;font-size:15px}
+  .coef b{color:#312e81;font-size:16px}
+
+  h3{font-size:16px;color:#312e81;margin-bottom:14px;padding-left:10px;border-left:4px solid #667eea;line-height:1.2}
+  .lines p{font-size:15px;line-height:2;color:#4a5568;display:flex;align-items:baseline}
+  .lines b{color:#5a67d8;font-size:16px;margin:0 3px}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a5b4fc;margin-right:10px;flex:none;transform:translateY(-3px)}
+
+  .point-result{margin-top:16px;font-size:15px;line-height:1.9;color:#2d3748;min-height:24px}
+  .point-result .big{font-size:18px;font-weight:700;color:#312e81}
+  .point-result .big b{color:#e53e3e}
+  .point-result .sub2{font-size:13px;color:#94a0b8;margin-top:4px}
+  .err{color:#e53e3e;font-size:15px}
+
+  .card-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .card-title h3{margin-bottom:0}
+
+  .chart-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tool{
+    padding:7px 14px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;
+    background:#f0f2f8;color:#5a67d8;border:1px solid #e0e5f5;transition:.15s;
+    font-family:inherit;
+  }
+  .tool:hover{background:#e5e9fb;transform:none;box-shadow:none;color:#4c51bf}
+  .tool:active{transform:scale(.97)}
+  .step-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#7a86a8;font-weight:600}
+  .step-input{
+    width:86px;padding:7px 10px;font-size:13px;border:1px solid #e0e5f5;border-radius:8px;
+    outline:none;font-family:inherit;color:#4a5568;background:#fafbff;transition:.15s;
+  }
+  .step-input:focus{border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.12)}
+  .canvas-wrap{
+    position:relative;width:100%;height:400px;border-radius:12px;overflow:hidden;
+    background:#fbfcff;border:1px solid #e8ecf7;touch-action:none;
+  }
+  @media(max-width:620px){.canvas-wrap{height:320px}}
+  #chart{display:block;width:100%;height:100%;cursor:grab;user-select:none}
+  #chart.dragging{cursor:grabbing}
+  .chart-hint{font-size:12px;color:#a0aec0;margin-top:10px;text-align:center;letter-spacing:.3px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .legend span{font-size:12px;color:#8892b0}
+
+  .range-result .big{font-size:18px;font-weight:700;color:#312e81;line-height:1.6}
+  .range-result .big b{color:#ed8936}
+  .range-result .detail{font-size:14px;color:#5a6785;line-height:2;margin-top:6px}
+  .range-result .detail b{color:#5a67d8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>二次函数化简与分析（根号精确版）</h1>
+  <p class="sub">结果保留精确的分数与根号形式 · 支持 √ 与 sqrt() · 自动化简为一般式与顶点式</p>
+
+  <div class="card">
+    <div class="input-row">
+      <input type="text" id="funcInput" placeholder="例如：y = x^2 - 2x - 1  或  y = -(x-2)^2 + 5" autocomplete="off">
+      <button id="btnRun">开始分析</button>
+    </div>
+    <div class="examples">
+      <span>试试：</span>
+      <div class="chip" data-expr="y = x^2 - 2x - 1">y = x² - 2x - 1</div>
+      <div class="chip" data-expr="y = 2x^2 + 4x - 1">y = 2x² + 4x - 1</div>
+      <div class="chip" data-expr="y = -(x-2)^2 + 5">y = -(x-2)² + 5</div>
+      <div class="chip" data-expr="y = 3(x+1)^2 - 2">y = 3(x+1)² - 2</div>
+      <div class="chip" data-expr="x^2 - 6x + 8">x² - 6x + 8</div>
+      <div class="chip" data-expr="y = 0.5x^2 + x + 1">y = 0.5x² + x + 1</div>
+    </div>
+  </div>
+
+  <div id="result"></div>
+</div>
+
+<script>
+/* ============================================================
+   0. 数学基础：有理数 Frac 与根式 Surd
+   ============================================================ */
+function gcd(a, b) {
+  a = Math.abs(a); b = Math.abs(b);
+  while (b) { const t = a % b; a = b; b = t; }
+  return a || 1;
+}
+
+class Frac {
+  constructor(n, d = 1) {
+    if (!Number.isFinite(n) || !Number.isFinite(d)) throw new Error('无效数字');
+    if (d === 0) throw new Error('分母为零');
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(n, d);
+    this.n = n / g;
+    this.d = d / g;
+  }
+  add(o) { return new Frac(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { return new Frac(this.n * o.d - o.n * this.d, this.d * o.d); }
+  mul(o) { return new Frac(this.n * o.n, this.d * o.d); }
+  div(o) {
+    if (o.n === 0) throw new Error('除以零');
+    return new Frac(this.n * o.d, this.d * o.n);
+  }
+  neg() { return new Frac(-this.n, this.d); }
+  isZero() { return this.n === 0; }
+  toNumber() { return this.n / this.d; }
+}
+
+/* Surd: a + b√r，a、b 为 Frac，r 为无平方因子正整数 */
+class Surd {
+  constructor(a, b, r = 1) {
+    a = (a instanceof Frac) ? a : new Frac(a || 0);
+    b = (b instanceof Frac) ? b : new Frac(b || 0);
+    r = Math.abs(Math.round(r)) || 1;
+    if (r > 1) {
+      let sq = 1, rr = r;
+      for (let i = 2; i * i <= rr; i++) {
+        while (rr % (i * i) === 0) { sq *= i; rr /= i * i; }
+      }
+      if (sq > 1) { b = b.mul(new Frac(sq)); r = rr; }
+    }
+    if (b.isZero() || r === 1) {
+      this.a = b.isZero() ? a : a.add(b);
+      this.b = new Frac(0);
+      this.r = 1;
+    } else {
+      this.a = a; this.b = b; this.r = r;
+    }
+  }
+  static fromInt(n) { return new Surd(new Frac(n)); }
+  add(o) {
+    if (this.r === o.r) return new Surd(this.a.add(o.a), this.b.add(o.b), this.r);
+    if (this.r === 1) return new Surd(this.a.add(o.a), o.b, o.r);
+    if (o.r === 1) return new Surd(this.a.add(o.a), this.b, this.r);
+    return Surd.fromNumber(this.toNumber() + o.toNumber());
+  }
+  sub(o) { return this.add(o.neg()); }
+  mul(o) {
+    if (this.r === 1 && o.r === 1) return new Surd(this.a.mul(o.a));
+    if (this.r === o.r) {
+      return new Surd(
+        this.a.mul(o.a).add(this.b.mul(o.b).mul(new Frac(this.r))),
+        this.a.mul(o.b).add(o.a.mul(this.b)),
+        this.r
+      );
+    }
+    if (this.b.isZero()) return new Surd(this.a.mul(o.a), this.a.mul(o.b), o.r);
+    if (o.b.isZero()) return new Surd(o.a.mul(this.a), o.a.mul(this.b), this.r);
+    // 双根号相乘：先提取平方因子
+    const rr = this.r * o.r;
+    let sq = 1, rem = rr;
+    for (let i = 2; i * i <= rem; i++) {
+      while (rem % (i * i) === 0) { sq *= i; rem /= i * i; }
+    }
+    if (this.a.isZero() && o.a.isZero()) {
+      return new Surd(new Frac(0), this.b.mul(o.b).mul(new Frac(sq)), rem);
+    }
+    return Surd.fromNumber(this.toNumber() * o.toNumber());
+  }
+  div(o) {
+    if (o.r === 1) {
+      if (o.a.isZero()) throw new Error('除以零');
+      return new Surd(this.a.div(o.a), this.b.div(o.a), this.r);
+    }
+    const denom = o.a.mul(o.a).sub(o.b.mul(o.b).mul(new Frac(o.r)));
+    if (denom.isZero()) throw new Error('除以零');
+    const conj = new Surd(o.a, o.b.neg(), o.r);
+    return this.mul(conj).div(new Surd(denom));
+  }
+  neg() { return new Surd(this.a.neg(), this.b.neg(), this.r); }
+  isZero() { return this.a.isZero() && this.b.isZero(); }
+  isRational() { return this.b.isZero(); }
+  toNumber() { return this.a.toNumber() + this.b.toNumber() * Math.sqrt(this.r); }
+  static fromNumber(n) {
+    if (!Number.isFinite(n)) return new Surd(new Frac(0));
+    if (Number.isInteger(n)) return new Surd(new Frac(n));
+    // 连分数近似转分数
+    let sign = 1, x = n;
+    if (x < 0) { sign = -1; x = -x; }
+    if (x < 1e-12) return new Surd(new Frac(0));
+    let h0 = 0, h1 = 1, k0 = 1, k1 = 0, b = x;
+    for (let i = 0; i < 30; i++) {
+      const a = Math.floor(b);
+      const h2 = a * h1 + h0, k2 = a * k1 + k0;
+      h0 = h1; h1 = h2; k0 = k1; k1 = k2;
+      if (Math.abs(x - h1 / k1) < 1e-10) break;
+      const frac = b - a;
+      if (frac < 1e-12) break;
+      b = 1 / frac;
+    }
+    return new Surd(new Frac(sign * h1, k1));
+  }
+}
+
+function surdSqrt(v) {
+  if (v.isRational()) {
+    const f = v.a;
+    if (f.n < 0) throw new Error('负数不能开平方');
+    const nd = f.n * f.d;
+    let sq = 1, rem = nd;
+    for (let i = 2; i * i <= rem; i++) {
+      while (rem % (i * i) === 0) { sq *= i; rem /= i * i; }
+    }
+    return new Surd(new Frac(0), new Frac(sq, f.d), rem);
+  }
+  const num = v.toNumber();
+  if (num < 0) throw new Error('负数不能开平方');
+  return Surd.fromNumber(Math.sqrt(num));
+}
+
+function surdPow(base, exp) {
+  if (!exp.isRational()) throw new Error('指数必须为整数');
+  const e = exp.toNumber();
+  if (!Number.isInteger(e)) throw new Error('指数必须为整数');
+  if (e === 0) return new Surd(new Frac(1));
+  if (e < 0) {
+    const pos = surdPow(base, new Surd(new Frac(-e)));
+    return new Surd(new Frac(1)).div(pos);
+  }
+  let r = new Surd(new Frac(1));
+  for (let i = 0; i < e; i++) r = r.mul(base);
+  return r;
+}
+
+/* ============================================================
+   1. 格式化：分数 / 根式
+   ============================================================ */
+function fmtFrac(f) {
+  if (f.d === 1) return String(f.n);
+  return f.n + '/' + f.d;
+}
+
+function fmtSurd(s) {
+  if (!s) return '';
+  if (s.isRational()) return fmtFrac(s.a);
+
+  const a = s.a, b = s.b, r = s.r;
+  const absBN = Math.abs(b.n);
+  const bSign = b.n < 0 ? -1 : 1;
+
+  // 根号项（不含符号）
+  let rootTerm;
+  if (b.d === 1) {
+    rootTerm = (absBN === 1 ? '' : absBN) + '√' + r;
+  } else {
+    rootTerm = (absBN === 1 ? '' : absBN) + '√' + r + '/' + b.d;
+  }
+
+  if (a.isZero()) return (bSign < 0 ? '-' : '') + rootTerm;
+
+  // 分母相同 → 合并成分式
+  if (a.d === b.d) {
+    const d = a.d, n1 = a.n, n2 = absBN;
+    const innerRoot = (n2 === 1 ? '' : n2) + '√' + r;
+    if (d === 1) {
+      return n1 + (bSign < 0 ? ' - ' : ' + ') + innerRoot;
+    }
+    return '(' + n1 + (bSign < 0 ? ' - ' : ' + ') + innerRoot + ')/' + d;
+  }
+
+  // 分母不同
+  return fmtFrac(a) + (bSign < 0 ? ' - ' : ' + ') + rootTerm;
+}
+
+function fmtSurdParen(s) {
+  const str = fmtSurd(s);
+  // 如果包含 + / - / 除号，则加括号
+  if (s.isRational()) {
+    return str.startsWith('-') ? '(' + str + ')' : str;
+  }
+  if (/^[-]/.test(str) || /[+\s]/.test(str) || str.includes('/')) {
+    return '(' + str + ')';
+  }
+  return str;
+}
+
+/* ============================================================
+   2. 输入规范化与词法分析
+   ============================================================ */
+function normalizeInput(str) {
+  return String(str)
+    .replace(/＝/g, '=').replace(/＋/g, '+').replace(/－/g, '-')
+    .replace(/＊/g, '*').replace(/／/g, '/').replace(/＾/g, '^')
+    .replace(/（/g, '(').replace(/）/g, ')').replace(/．/g, '.')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+}
+
+function parseNumberToFrac(str) {
+  if (str.includes('.')) {
+    const parts = str.split('.');
+    const intPart = parts[0] || '0';
+    const decPart = parts[1] || '';
+    const d = Math.pow(10, decPart.length);
+    const n = parseInt(intPart + decPart, 10);
+    return new Frac(n, d);
+  }
+  return new Frac(parseInt(str, 10));
+}
+
+function tokenize(input) {
+  const s = normalizeInput(input).replace(/\s+/g, '');
+  const tokens = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(s[i + 1] || ''))) {
+      let j = i, dot = 0;
+      while (j < s.length && (/[0-9]/.test(s[j]) || (s[j] === '.' && dot === 0))) {
+        if (s[j] === '.') dot++;
+        j++;
+      }
+      tokens.push({ type: 'num', value: new Surd(parseNumberToFrac(s.slice(i, j))) });
+      i = j;
+    } else if (ch === 'x' || ch === 'X') {
+      tokens.push({ type: 'x' }); i++;
+    } else if ('+-*/^()'.includes(ch)) {
+      tokens.push({ type: ch }); i++;
+    } else if (ch === '×' || ch === '·') {
+      tokens.push({ type: '*' }); i++;
+    } else if (ch === '÷') {
+      tokens.push({ type: '/' }); i++;
+    } else if (ch === '²') {
+      tokens.push({ type: '^' }, { type: 'num', value: new Surd(new Frac(2)) }); i++;
+    } else if (ch === '³') {
+      tokens.push({ type: '^' }, { type: 'num', value: new Surd(new Frac(3)) }); i++;
+    } else if (ch === '√') {
+      tokens.push({ type: 'sqrt' }); i++;
+    } else if ((ch === 's' || ch === 'S') && s.slice(i, i + 4).toLowerCase() === 'sqrt') {
+      tokens.push({ type: 'sqrt' }); i += 4;
+    } else {
+      throw new Error('无法识别的字符 "' + ch + '"');
+    }
+  }
+  return tokens;
+}
+
+function insertImplicitMultiply(tokens) {
+  const out = [];
+  const isEnd = t => t && (t.type === 'num' || t.type === 'x' || t.type === ')' || t.type === 'sqrt');
+  const isStart = t => t && (t.type === 'num' || t.type === 'x' || t.type === '(' || t.type === 'sqrt');
+  for (let i = 0; i < tokens.length; i++) {
+    if (i > 0 && isEnd(tokens[i - 1]) && isStart(tokens[i])) out.push({ type: '*' });
+    out.push(tokens[i]);
+  }
+  return out;
+}
+
+/* ============================================================
+   3. 语法分析
+   ============================================================ */
+function parseTokens(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+
+  function parseExpr() {
+    let node = parseTerm();
+    while (peek() && (peek().type === '+' || peek().type === '-')) {
+      const op = next().type;
+      node = { type: 'bin', op, left: node, right: parseTerm() };
+    }
+    return node;
+  }
+  function parseTerm() {
+    let node = parseUnary();
+    while (peek() && (peek().type === '*' || peek().type === '/')) {
+      const op = next().type;
+      node = { type: 'bin', op, left: node, right: parseUnary() };
+    }
+    return node;
+  }
+  function parseUnary() {
+    if (peek() && (peek().type === '-' || peek().type === '+')) {
+      const op = next().type;
+      const operand = parseUnary();
+      return op === '-' ? { type: 'neg', operand } : operand;
+    }
+    return parsePower();
+  }
+  function parsePower() {
+    const base = parseAtom();
+    if (peek() && peek().type === '^') {
+      next();
+      return { type: 'bin', op: '^', left: base, right: parseUnary() };
+    }
+    return base;
+  }
+  function parseAtom() {
+    const t = peek();
+    if (!t) throw new Error('表达式不完整');
+    if (t.type === 'num') { next(); return { type: 'num', value: t.value }; }
+    if (t.type === 'x') { next(); return { type: 'x' }; }
+    if (t.type === 'sqrt') {
+      next();
+      return { type: 'sqrt', operand: parseAtom() };
+    }
+    if (t.type === '(') {
+      next();
+      const e = parseExpr();
+      if (!peek() || peek().type !== ')') throw new Error('缺少右括号');
+      next();
+      return e;
+    }
+    throw new Error('无法解析的内容：' + t.type);
+  }
+
+  const ast = parseExpr();
+  if (pos < tokens.length) throw new Error('表达式存在多余内容');
+  return ast;
+}
+
+/* ============================================================
+   4. 求值
+   ============================================================ */
+function evalNode(node, x) {
+  switch (node.type) {
+    case 'num': return node.value;
+    case 'x':
+      if (x === null || x === undefined) throw new Error('表达式中不应包含 x');
+      return x;
+    case 'neg': return evalNode(node.operand, x).neg();
+    case 'sqrt': return surdSqrt(evalNode(node.operand, x));
+    case 'bin': {
+      const l = evalNode(node.left, x);
+      const r = evalNode(node.right, x);
+      switch (node.op) {
+        case '+': return l.add(r);
+        case '-': return l.sub(r);
+        case '*': return l.mul(r);
+        case '/': return l.div(r);
+        case '^': return surdPow(l, r);
+      }
+    }
+  }
+  throw new Error('内部错误');
+}
+
+/* ============================================================
+   5. 核心分析
+   ============================================================ */
+const EPS = 1e-9;
+
+function analyze(input) {
+  let expr = normalizeInput(input || '').trim();
+  if (!expr) throw new Error('请输入函数表达式');
+  expr = expr.replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=/i, '');
+  if (!expr.trim()) throw new Error('请输入等号右边的表达式');
+
+  const tokens = insertImplicitMultiply(tokenize(expr));
+  if (tokens.length === 0) throw new Error('表达式为空');
+  const ast = parseTokens(tokens);
+
+  const f = x => evalNode(ast, x);
+
+  const S0 = new Surd(new Frac(0));
+  const S1 = new Surd(new Frac(1));
+  const S2 = new Surd(new Frac(2));
+
+  const f0 = f(S0), f1 = f(S1), f2 = f(S2);
+
+  // a = (f2 - 2f1 + f0)/2 , b = f1 - f0 - a , c = f0
+  const a = f2.sub(f1.mul(S2)).add(f0).div(S2);
+  const b = f1.sub(f0).sub(a);
+  const c = f0;
+
+  if (a.isZero()) throw new Error('二次项系数为 0，这不是一个二次函数');
+  if (!a.isRational()) {
+    // 若 a 含根号，几何意义仍可研究，但常规二次函数通常为有理系数
+    // 继续处理，但提示
+  }
+
+  // 抽样验证：排除三次及以上
+  for (const t of [3, -2, 0.5, -1.5]) {
+    const tv = Surd.fromNumber(t);
+    const expect = a.mul(tv).mul(tv).add(b.mul(tv)).add(c);
+    const actual = f(tv);
+    const tol = 1e-6 * Math.max(1, Math.abs(expect.toNumber()));
+    if (!Number.isFinite(actual.toNumber()) || Math.abs(actual.toNumber() - expect.toNumber()) > tol) {
+      throw new Error('该表达式不是二次函数（可能含有三次项或其它非线性项）');
+    }
+  }
+
+  // 顶点：h = -b/(2a)，k = c - b²/(4a)
+  const S4 = new Surd(new Frac(4));
+  const h = b.neg().div(a.mul(S2));
+  const k = c.sub(b.mul(b).div(a.mul(S4)));
+
+  // 判别式 Δ = b² - 4ac
+  const disc = b.mul(b).sub(S4.mul(a).mul(c));
+
+  return { a, b, c, h, k, disc };
+}
+
+/* ============================================================
+   6. 表达式格式化
+   ============================================================ */
+function generalForm(a, b, c) {
+  let s = 'y = ';
+  const aNum = a.toNumber();
+  if (a.isRational() && Math.abs(aNum - 1) < EPS) s += 'x²';
+  else if (a.isRational() && Math.abs(aNum + 1) < EPS) s += '-x²';
+  else s += fmtSurd(a) + 'x²';
+
+  if (!b.isZero()) {
+    const bNum = b.toNumber();
+    if (b.isRational() && Math.abs(Math.abs(bNum) - 1) < EPS) {
+      s += (bNum > 0 ? ' + ' : ' - ') + 'x';
+    } else {
+      s += (bNum > 0 ? ' + ' : ' - ') + fmtSurd(bNum > 0 ? b : b.neg()) + 'x';
+    }
+  }
+  if (!c.isZero()) {
+    const cNum = c.toNumber();
+    s += (cNum > 0 ? ' + ' : ' - ') + fmtSurd(cNum > 0 ? c : c.neg());
+  }
+  return s;
+}
+
+function vertexForm(a, h, k) {
+  let s = 'y = ';
+  const aNum = a.toNumber();
+  if (a.isRational()) {
+    if (Math.abs(aNum - 1) < EPS) s += '';
+    else if (Math.abs(aNum + 1) < EPS) s += '-';
+    else s += fmtSurd(a);
+  } else {
+    s += fmtSurdParen(a);
+  }
+
+  const hNum = h.toNumber();
+  if (h.isZero()) {
+    s += 'x²';
+  } else {
+    let inner;
+    if (h.isRational()) {
+      inner = hNum > 0 ? 'x - ' + fmtSurd(h) : 'x + ' + fmtSurd(h.neg());
+    } else {
+      // h 含根号
+      inner = 'x - ' + fmtSurdParen(h);
+    }
+    s += '(' + inner + ')²';
+  }
+
+  if (!k.isZero()) {
+    const kNum = k.toNumber();
+    s += (kNum > 0 ? ' + ' : ' - ') + fmtSurd(kNum > 0 ? k : k.neg());
+  }
+  return s;
+}
+
+/* ============================================================
+   7. 图表
+   ============================================================ */
+function niceStep(raw) {
+  if (!(raw > 0) || !Number.isFinite(raw)) return 1;
+  const exp = Math.floor(Math.log10(raw));
+  const base = Math.pow(10, exp);
+  const n = raw / base;
+  let m;
+  if (n <= 1) m = 1;
+  else if (n <= 2) m = 2;
+  else if (n <= 5) m = 5;
+  else m = 10;
+  return m * base;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function fmtTick(v, step) {
+  if (Math.abs(v) < step * 1e-6) return '0';
+  let dec = 0;
+  if (step < 1) dec = Math.min(8, Math.ceil(-Math.log10(step)));
+  let s = v.toFixed(dec);
+  if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s === '-0' ? '0' : s;
+}
+
+const Chart = {
+  canvas: null, ctx: null,
+  W: 1, H: 1,
+  scale: 40,
+  viewX: 0, viewY: 0,
+  fixedStep: null,
+  drag: null, ro: null, alive: false,
+
+  toScreenX(x) { return this.W / 2 + (x - this.viewX) * this.scale; },
+  toScreenY(y) { return this.H / 2 - (y - this.viewY) * this.scale; },
+  toWorldX(px) { return this.viewX + (px - this.W / 2) / this.scale; },
+  toWorldY(py) { return this.viewY - (py - this.H / 2) / this.scale; },
+
+  attach(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.drag = null;
+    this.alive = true;
+    this.resize();
+    this.autoFit();
+    this.draw();
+    this.bind();
+    requestAnimationFrame(() => {
+      if (!this.alive || !this.canvas) return;
+      const wrap = this.canvas.parentElement;
+      if (!wrap) return;
+      const r = wrap.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      if (Math.abs(r.width - this.W) > 1 || Math.abs(r.height - this.H) > 1) {
+        this.resize();
+        this.autoFit();
+        this.draw();
+      }
+    });
+  },
+
+  resize() {
+    if (!this.canvas) return;
+    const wrap = this.canvas.parentElement;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    this.W = Math.max(1, rect.width);
+    this.H = Math.max(1, rect.height);
+    this.canvas.width = Math.round(this.W * dpr);
+    this.canvas.height = Math.round(this.H * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+
+  autoFit() {
+    if (!CURRENT) return;
+    const a = CURRENT.a.toNumber();
+    const h = CURRENT.h.toNumber();
+    const k = CURRENT.k.toNumber();
+    const b = CURRENT.b.toNumber();
+    const c = CURRENT.c.toNumber();
+    const absA = Math.max(Math.abs(a), 1e-9);
+
+    let d = Math.sqrt(4 / absA);
+    d = Math.min(Math.max(d, 1.5), 60);
+
+    const f = x => a * x * x + b * x + c;
+    const y1 = f(h - d), y2 = f(h + d);
+    const ymin = Math.min(k, y1, y2);
+    const ymax = Math.max(k, y1, y2);
+
+    const xspan = 2 * d;
+    const yspan = Math.max(ymax - ymin, 1e-6);
+
+    let s = Math.min(this.W * 0.82 / xspan, this.H * 0.82 / yspan);
+    s = Math.min(Math.max(s, 1e-3), 1e6);
+
+    this.scale = s;
+    this.viewX = h;
+    this.viewY = (ymin + ymax) / 2;
+  },
+
+  fitRange(range) {
+    const xlo = range.xlo.toNumber(), xhi = range.xhi.toNumber();
+    const ymin = Math.min(range.ymin.toNumber(), range.ymax.toNumber());
+    const ymax = Math.max(range.ymin.toNumber(), range.ymax.toNumber());
+    const xspan = Math.max(xhi - xlo, 1e-6);
+    const yspan = Math.max(ymax - ymin, 1e-6);
+    const marginX = xspan * 0.15 + 0.5;
+    const marginY = yspan * 0.18 + 0.5;
+    const totalX = xspan + 2 * marginX;
+    const totalY = yspan + 2 * marginY;
+    let s = Math.min(this.W * 0.85 / totalX, this.H * 0.85 / totalY);
+    s = Math.min(Math.max(s, 1e-3), 1e6);
+    this.scale = s;
+    this.viewX = (xlo + xhi) / 2;
+    this.viewY = (ymin + ymax) / 2;
+  },
+
+  bind() {
+    const cv = this.canvas;
+    if (!cv) return;
+
+    cv.onwheel = e => {
+      e.preventDefault();
+      const rect = cv.getBoundingClientRect();
+      this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.18 : 1 / 1.18);
+    };
+
+    cv.onpointerdown = e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      this.drag = { x: e.clientX, y: e.clientY, vx: this.viewX, vy: this.viewY };
+      cv.classList.add('dragging');
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+
+    cv.onpointermove = e => {
+      if (!this.drag) return;
+      const dx = e.clientX - this.drag.x;
+      const dy = e.clientY - this.drag.y;
+      this.viewX = this.drag.vx - dx / this.scale;
+      this.viewY = this.drag.vy + dy / this.scale;
+      this.draw();
+    };
+
+    const end = e => {
+      if (!this.drag) return;
+      this.drag = null;
+      cv.classList.remove('dragging');
+      try { cv.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    cv.onpointerup = end;
+    cv.onpointercancel = end;
+    cv.ondblclick = () => { this.autoFit(); this.draw(); };
+
+    if (this.ro) { this.ro.disconnect(); this.ro = null; }
+    if (typeof ResizeObserver !== 'undefined') {
+      try {
+        this.ro = new ResizeObserver(() => {
+          if (!this.alive) return;
+          const wrap = cv.parentElement;
+          if (!wrap) return;
+          const r = wrap.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) return;
+          if (Math.abs(r.width - this.W) < 1 && Math.abs(r.height - this.H) < 1) return;
+          this.resize();
+          this.draw();
+        });
+        this.ro.observe(cv.parentElement);
+      } catch (_) {}
+    }
+  },
+
+  zoomAt(mx, my, factor) {
+    if (!this.ctx) return;
+    const wx = this.toWorldX(mx), wy = this.toWorldY(my);
+    let ns = this.scale * factor;
+    ns = Math.min(Math.max(ns, 1e-4), 1e7);
+    this.scale = ns;
+    this.viewX = wx - (mx - this.W / 2) / this.scale;
+    this.viewY = wy + (my - this.H / 2) / this.scale;
+    this.draw();
+  },
+
+  drawCurveSegment(a, b, c, xlo, xhi, color, width) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const samples = Math.max(2, Math.min(3000, Math.ceil(Math.abs(this.toScreenX(xhi) - this.toScreenX(xlo))) + 1));
+    ctx.save();
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    let started = false;
+    for (let i = 0; i <= samples; i++) {
+      const x = xlo + (xhi - xlo) * i / samples;
+      const y = a * x * x + b * x + c;
+      const px = this.toScreenX(x);
+      const py = this.toScreenY(y);
+      if (!Number.isFinite(py) || Math.abs(py) > 1e7) { started = false; continue; }
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  draw() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const W = this.W, H = this.H;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fbfcff';
+    ctx.fillRect(0, 0, W, H);
+
+    const left = this.toWorldX(0), right = this.toWorldX(W);
+    const top = this.toWorldY(0), bottom = this.toWorldY(H);
+
+    let step;
+    if (this.fixedStep && this.fixedStep > 0 && Number.isFinite(this.fixedStep)) {
+      step = this.fixedStep;
+      const approx = (right - left) / step;
+      if (!Number.isFinite(approx) || approx > 3000) step = niceStep(72 / this.scale);
+    } else {
+      step = niceStep(72 / this.scale);
+    }
+
+    const i0 = Math.floor(left / step), i1 = Math.ceil(right / step);
+    const j0 = Math.floor(bottom / step), j1 = Math.ceil(top / step);
+
+    ctx.strokeStyle = '#eaeef8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = i0; i <= i1 && i - i0 < 4000; i++) {
+      const px = Math.round(this.toScreenX(i * step)) + 0.5;
+      ctx.moveTo(px, 0); ctx.lineTo(px, H);
+    }
+    for (let j = j0; j <= j1 && j - j0 < 4000; j++) {
+      const py = Math.round(this.toScreenY(j * step)) + 0.5;
+      ctx.moveTo(0, py); ctx.lineTo(W, py);
+    }
+    ctx.stroke();
+
+    const axisY = this.toScreenY(0), axisX = this.toScreenX(0);
+    const showXAxis = axisY >= -1 && axisY <= H + 1;
+    const showYAxis = axisX >= -1 && axisX <= W + 1;
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (showXAxis) { ctx.moveTo(0, axisY); ctx.lineTo(W, axisY); }
+    if (showYAxis) { ctx.moveTo(axisX, 0); ctx.lineTo(axisX, H); }
+    ctx.stroke();
+
+    ctx.fillStyle = '#7a86a8';
+    ctx.font = '12px -apple-system,"PingFang SC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const labelY = Math.min(Math.max(axisY + 5, 2), H - 16);
+    for (let i = i0; i <= i1 && i - i0 < 4000; i++) {
+      if (i === 0) continue;
+      const v = i * step, px = this.toScreenX(v);
+      if (px < 18 || px > W - 18) continue;
+      ctx.fillText(fmtTick(v, step), px, labelY);
+    }
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const labelX = Math.min(Math.max(axisX - 6, 24), W - 4);
+    for (let j = j0; j <= j1 && j - j0 < 4000; j++) {
+      if (j === 0) continue;
+      const v = j * step, py = this.toScreenY(v);
+      if (py < 14 || py > H - 14) continue;
+      ctx.fillText(fmtTick(v, step), labelX, py);
+    }
+    if (showXAxis && showYAxis) {
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('O', axisX - 6, axisY + 5);
+    }
+
+    if (CURRENT) {
+      const hNum = CURRENT.h.toNumber();
+      const sx = this.toScreenX(hNum);
+      if (sx > -2 && sx < W + 2) {
+        ctx.save();
+        ctx.strokeStyle = '#c3cbf5';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sx, 0); ctx.lineTo(sx, H);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 区间背景带
+    if (CURRENT && CURRENT.range) {
+      const xlo = CURRENT.range.xlo.toNumber();
+      const xhi = CURRENT.range.xhi.toNumber();
+      const bx1 = this.toScreenX(xlo), bx2 = this.toScreenX(xhi);
+      const bleft = Math.min(bx1, bx2), bwidth = Math.abs(bx2 - bx1);
+      ctx.save();
+      ctx.fillStyle = 'rgba(237, 137, 54, 0.08)';
+      ctx.fillRect(bleft, 0, bwidth, H);
+      ctx.strokeStyle = 'rgba(237, 137, 54, 0.40)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(bx1, 0); ctx.lineTo(bx1, H);
+      ctx.moveTo(bx2, 0); ctx.lineTo(bx2, H);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (CURRENT) {
+      const a = CURRENT.a.toNumber();
+      const b = CURRENT.b.toNumber();
+      const c = CURRENT.c.toNumber();
+      const h = CURRENT.h.toNumber();
+      const k = CURRENT.k.toNumber();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.clip();
+
+      ctx.beginPath();
+      ctx.strokeStyle = '#5a67d8';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      let started = false;
+      for (let px = -2; px <= W + 2; px += 1) {
+        const x = this.toWorldX(px);
+        const y = a * x * x + b * x + c;
+        const py = this.toScreenY(y);
+        if (!Number.isFinite(py) || Math.abs(py) > 1e7) { started = false; continue; }
+        if (!started) { ctx.moveTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      if (CURRENT.range) {
+        this.drawCurveSegment(
+          a, b, c,
+          CURRENT.range.xlo.toNumber(),
+          CURRENT.range.xhi.toNumber(),
+          '#ed8936', 6.5
+        );
+      }
+      ctx.restore();
+
+      const vertexPx = this.toScreenX(h);
+      const vertexPy = this.toScreenY(k);
+      const yIntPx = this.toScreenX(0);
+      const yIntPy = this.toScreenY(c);
+      if (Math.hypot(vertexPx - yIntPx, vertexPy - yIntPy) >= 26) {
+        this.drawPoint(0, c, '#38a169', '(0, ' + fmtSurd(CURRENT.c) + ')');
+      }
+      this.drawPoint(h, k, '#e53e3e', '顶点 (' + fmtSurd(CURRENT.h) + ', ' + fmtSurd(CURRENT.k) + ')');
+
+      if (CURRENT.point) {
+        const p = CURRENT.point;
+        this.drawPoint(p.x.toNumber(), p.y.toNumber(), '#dd6b20',
+          '(' + fmtSurd(p.x) + ', ' + fmtSurd(p.y) + ')');
+      }
+
+      if (CURRENT.range) {
+        const ends = [
+          { x: CURRENT.range.xlo, y: CURRENT.range.yA },
+          { x: CURRENT.range.xhi, y: CURRENT.range.yB }
+        ];
+        ends.forEach(p => {
+          const px = this.toScreenX(p.x.toNumber());
+          const py = this.toScreenY(p.y.toNumber());
+          if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ed8936';
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+    }
+  },
+
+  drawPoint(x, y, color, label) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const px = this.toScreenX(x), py = this.toScreenY(y);
+    if (px < -40 || px > this.W + 40 || py < -40 || py > this.H + 40) return;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = '600 12.5px -apple-system,"PingFang SC",sans-serif';
+    const tw = ctx.measureText(label).width;
+    let tx = px + 11, ty = py - 9;
+    if (tx + tw + 10 > this.W) tx = px - 11 - tw - 10;
+    if (ty < 4) ty = py + 12;
+    if (ty > this.H - 20) ty = py - 26;
+
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    roundRect(ctx, tx, ty, tw + 12, 20, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, tx + 6, ty + 10.5);
+    ctx.restore();
+  }
+};
+
+/* ============================================================
+   8. 页面交互
+   ============================================================ */
+let CURRENT = null;
+
+function fill(text) {
+  document.getElementById('funcInput').value = text;
+  run();
+}
+
+function run() {
+  const inputEl = document.getElementById('funcInput');
+  const box = document.getElementById('result');
+  const input = inputEl ? inputEl.value : '';
+
+  Chart.alive = false;
+  if (Chart.ro) { try { Chart.ro.disconnect(); } catch (_) {} Chart.ro = null; }
+
+  let data;
+  try {
+    data = analyze(input);
+  } catch (e) {
+    CURRENT = null;
+    box.innerHTML =
+      '<div class="card"><p class="err">⚠️ ' + escapeHtml(e.message || '解析失败') + '</p>' +
+      '<p style="margin-top:8px;color:#94a0b8;font-size:13px">' +
+      '支持格式：2x^2+4x-1 、y = -(x-2)^2+5 、3(x+1)^2-2 、x²-6x+8 、√2x^2</p></div>';
+    return;
+  }
+  CURRENT = data;
+
+  try {
+    renderText(data);
+  } catch (e) {
+    box.innerHTML = '<div class="card"><p class="err">⚠️ 显示结果时出错：' + escapeHtml(e.message || e) + '</p></div>';
+    return;
+  }
+
+  try {
+    const cv = document.getElementById('chart');
+    if (cv) Chart.attach(cv);
+  } catch (e) {
+    console.error('图表初始化失败:', e);
+    const hint = document.querySelector('.chart-hint');
+    if (hint) hint.textContent = '图表渲染不可用：' + (e.message || e);
+  }
+}
+
+function renderText(d) {
+  const { a, b, c, h, k, disc } = d;
+  const aNum = a.toNumber(), kNum = k.toNumber();
+  const isMin = aNum > 0;
+
+  // 与 x 轴交点
+  let xIntText = '';
+  const discNum = disc.toNumber();
+  if (discNum > 1e-10) {
+    const sd = surdSqrt(disc);
+    const twoA = new Surd(new Frac(2)).mul(a);
+    const x1 = b.neg().add(sd).div(twoA);
+    const x2 = b.neg().sub(sd).div(twoA);
+    xIntText = 'x₁ = ' + fmtSurd(x1) + '，x₂ = ' + fmtSurd(x2);
+  } else if (Math.abs(discNum) <= 1e-10) {
+    xIntText = 'x₁ = x₂ = ' + fmtSurd(h);
+  } else {
+    xIntText = '与 x 轴无交点（Δ &lt; 0）';
+  }
+
+  document.getElementById('result').innerHTML = `
+    <div class="card">
+      <div class="two-col">
+        <div class="fbox">
+          <div class="flabel">一般式</div>
+          <div class="formula">${generalForm(a, b, c)}</div>
+        </div>
+        <div class="fbox">
+          <div class="flabel">顶点式</div>
+          <div class="formula">${vertexForm(a, h, k)}</div>
+        </div>
+      </div>
+      <div class="coef-row">
+        <div class="coef"><span>a =</span><b>${fmtSurd(a)}</b></div>
+        <div class="coef"><span>b =</span><b>${fmtSurd(b)}</b></div>
+        <div class="coef"><span>c =</span><b>${fmtSurd(c)}</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>性质分析</h3>
+      <div class="lines">
+        <p><i class="dot"></i>开口方向：${isMin ? '向上（a &gt; 0）' : '向下（a &lt; 0）'}</p>
+        <p><i class="dot"></i>对称轴：<b>x = ${fmtSurd(h)}</b></p>
+        <p><i class="dot"></i>顶点坐标：<b>(${fmtSurd(h)}, ${fmtSurd(k)})</b></p>
+        <p><i class="dot"></i>${isMin ? '最小值' : '最大值'}：<b>${fmtSurd(k)}</b></p>
+        <p><i class="dot"></i>值域：<b>${isMin ? 'y ≥ ' + fmtSurd(k) : 'y ≤ ' + fmtSurd(k)}</b></p>
+        <p><i class="dot"></i>与 y 轴交点：<b>(0, ${fmtSurd(c)})</b></p>
+        <p><i class="dot"></i>与 x 轴交点：<b>${xIntText}</b></p>
+        <p><i class="dot"></i>判别式：<b>Δ = ${fmtSurd(disc)}</b></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <h3>函数图像</h3>
+        <div class="chart-tools">
+          <label class="step-label">分度值
+            <input type="text" id="stepInput" class="step-input" placeholder="自动" autocomplete="off">
+          </label>
+          <button class="tool" id="btnZoomIn">＋ 放大</button>
+          <button class="tool" id="btnZoomOut">－ 缩小</button>
+          <button class="tool" id="btnResetView">复位</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="chart"></canvas>
+      </div>
+      <div class="legend">
+        <span><i style="background:#e53e3e"></i>顶点</span>
+        <span><i style="background:#38a169"></i>与 y 轴交点</span>
+        <span><i style="background:#dd6b20"></i>查询点</span>
+        <span><i style="background:#ed8936"></i>区间高亮</span>
+        <span><i style="background:#c3cbf5"></i>对称轴</span>
+      </div>
+      <p class="chart-hint">滚轮缩放 · 按住拖动平移 · 双击复位视图 · 可手动设置分度值</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>求任意点坐标（支持 √2、sqrt(2)、1/2）</h3></div>
+      <div class="input-row">
+        <input type="text" id="xInput" placeholder="输入 x 的值，例如 2 、 -1.5 、 1/2 、 √2" autocomplete="off">
+        <button id="btnCalcPoint">计算 y</button>
+      </div>
+      <div id="pointResult" class="point-result"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>x 取值范围分析（保留根号）</h3></div>
+      <div class="input-row">
+        <input type="text" id="x1Input" placeholder="x 下限，如 -1 或 -√2" autocomplete="off">
+        <input type="text" id="x2Input" placeholder="x 上限，如 3 或 √5" autocomplete="off">
+        <button id="btnRange">分析区间</button>
+      </div>
+      <div id="rangeResult" class="point-result range-result"></div>
+    </div>
+  `;
+
+  const xi = document.getElementById('xInput');
+  if (xi) xi.addEventListener('keydown', e => { if (e.key === 'Enter') calcPoint(); });
+  const btnCalc = document.getElementById('btnCalcPoint');
+  if (btnCalc) btnCalc.addEventListener('click', calcPoint);
+
+  const x1i = document.getElementById('x1Input');
+  const x2i = document.getElementById('x2Input');
+  if (x1i) x1i.addEventListener('keydown', e => { if (e.key === 'Enter') calcRange(); });
+  if (x2i) x2i.addEventListener('keydown', e => { if (e.key === 'Enter') calcRange(); });
+  const btnRange = document.getElementById('btnRange');
+  if (btnRange) btnRange.addEventListener('click', calcRange);
+
+  const btnIn = document.getElementById('btnZoomIn');
+  if (btnIn) btnIn.addEventListener('click', () => zoomBy(1.25));
+  const btnOut = document.getElementById('btnZoomOut');
+  if (btnOut) btnOut.addEventListener('click', () => zoomBy(0.8));
+  const btnReset = document.getElementById('btnResetView');
+  if (btnReset) btnReset.addEventListener('click', resetView);
+
+  const stepInput = document.getElementById('stepInput');
+  if (stepInput) {
+    stepInput.value = (Chart.fixedStep && Chart.fixedStep > 0) ? String(Chart.fixedStep) : '';
+    stepInput.addEventListener('input', () => {
+      const v = parseFloat(stepInput.value);
+      Chart.fixedStep = (Number.isFinite(v) && v > 0) ? v : null;
+      if (Chart.canvas && Chart.ctx) Chart.draw();
+    });
+  }
+}
+
+function zoomBy(f) {
+  if (!Chart.canvas || !Chart.ctx) return;
+  Chart.zoomAt(Chart.W / 2, Chart.H / 2, f);
+}
+
+function resetView() {
+  if (!Chart.canvas || !Chart.ctx) return;
+  Chart.autoFit();
+  Chart.draw();
+}
+
+function parseNumberSurd(str) {
+  const tokens = insertImplicitMultiply(tokenize(str));
+  if (tokens.some(t => t.type === 'x')) throw new Error('不能包含 x');
+  return evalNode(parseTokens(tokens), null);
+}
+
+function calcPoint() {
+  const out = document.getElementById('pointResult');
+  if (!out) return;
+  const xi = document.getElementById('xInput');
+  const raw = xi ? xi.value.trim() : '';
+  if (!raw) {
+    out.innerHTML = '<span class="err">请先输入 x 的值</span>';
+    return;
+  }
+  let x;
+  try {
+    x = parseNumberSurd(raw);
+  } catch (e) {
+    out.innerHTML = '<span class="err">无法识别该数值，请输入如 2、-1.5、1/2 或 √2</span>';
+    return;
+  }
+  if (!CURRENT) {
+    out.innerHTML = '<span class="err">请先解析一个二次函数</span>';
+    return;
+  }
+  const { a, b, c } = CURRENT;
+  const y = a.mul(x).mul(x).add(b.mul(x)).add(c);
+
+  CURRENT.point = { x, y };
+
+  out.innerHTML = `
+    <div class="big">点坐标：(${fmtSurd(x)}, <b>${fmtSurd(y)}</b>)</div>
+    <div class="sub2">计算过程：y = a·x² + b·x + c = ${fmtSurd(y)}</div>
+  `;
+
+  if (Chart.canvas && Chart.ctx) Chart.draw();
+}
+
+function calcRange() {
+  const out = document.getElementById('rangeResult');
+  if (!out) return;
+  const i1 = document.getElementById('x1Input');
+  const i2 = document.getElementById('x2Input');
+  const r1 = i1 ? i1.value.trim() : '';
+  const r2 = i2 ? i2.value.trim() : '';
+  if (!r1 || !r2) {
+    out.innerHTML = '<span class="err">请输入 x 的下限和上限</span>';
+    return;
+  }
+  if (!CURRENT) {
+    out.innerHTML = '<span class="err">请先解析一个二次函数</span>';
+    return;
+  }
+
+  let x1, x2;
+  try {
+    x1 = parseNumberSurd(r1);
+    x2 = parseNumberSurd(r2);
+  } catch (e) {
+    out.innerHTML = '<span class="err">无法识别数值，请输入如 -1、2.5、1/2 或 √2</span>';
+    return;
+  }
+
+  const xlo = x1.toNumber() <= x2.toNumber() ? x1 : x2;
+  const xhi = x1.toNumber() <= x2.toNumber() ? x2 : x1;
+
+  const { a, b, c, h, k } = CURRENT;
+  const f = x => a.mul(x).mul(x).add(b.mul(x)).add(c);
+
+  const yA = f(xlo);
+  const yB = f(xhi);
+  let ymin = yA.toNumber() <= yB.toNumber() ? yA : yB;
+  let ymax = yA.toNumber() <= yB.toNumber() ? yB : yA;
+  const hNum = h.toNumber();
+  const xloNum = xlo.toNumber(), xhiNum = xhi.toNumber();
+  const vertexInRange = hNum >= xloNum - 1e-12 && hNum <= xhiNum + 1e-12;
+  if (vertexInRange) {
+    if (k.toNumber() < ymin.toNumber()) ymin = k;
+    if (k.toNumber() > ymax.toNumber()) ymax = k;
+  }
+
+  const isDegenerate = Math.abs(xhiNum - xloNum) < 1e-12;
+
+  CURRENT.range = { xlo, xhi, ymin, ymax, yA, yB, vertexInRange };
+
+  let yRangeStr;
+  if (Math.abs(ymax.toNumber() - ymin.toNumber()) < 1e-10) {
+    yRangeStr = 'y = ' + fmtSurd(ymin);
+  } else {
+    yRangeStr = 'y ∈ [' + fmtSurd(ymin) + ', ' + fmtSurd(ymax) + ']';
+  }
+
+  let extra = '';
+  if (vertexInRange) {
+    extra += '<div class="detail">区间内含顶点，' +
+      (a.toNumber() > 0 ? '最小值' : '最大值') +
+      '为 <b>' + fmtSurd(k) + '</b>，在 x = ' + fmtSurd(h) + ' 处取得</div>';
+  }
+  if (isDegenerate) {
+    extra += '<div class="detail">区间退化成一个点，y 只取该点的函数值</div>';
+  }
+
+  out.innerHTML = `
+    <div class="big">当 x ∈ [${fmtSurd(xlo)}, ${fmtSurd(xhi)}] 时，${yRangeStr}</div>
+    <div class="detail">端点：A(${fmtSurd(xlo)}, ${fmtSurd(yA)})　B(${fmtSurd(xhi)}, ${fmtSurd(yB)})</div>
+    ${extra}
+    <div class="detail" style="color:#94a0b8;font-size:12px">图像上已用橙色加粗标记该区间的曲线段</div>
+  `;
+
+  if (Chart.canvas && Chart.ctx) {
+    if (!isDegenerate) {
+      Chart.fitRange(CURRENT.range);
+    } else {
+      const p = { x: xloNum, y: yA.toNumber() };
+      const yspan = Math.max(Math.abs(k.toNumber() - p.y), 2);
+      Chart.scale = Math.min(Chart.W * 0.5 / 6, Chart.H * 0.5 / yspan * 2);
+      Chart.viewX = p.x;
+      Chart.viewY = p.y;
+    }
+    Chart.draw();
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+/* ============================================================
+   9. 初始化
+   ============================================================ */
+(function init() {
+  const btn = document.getElementById('btnRun');
+  if (btn) btn.addEventListener('click', run);
+  const inp = document.getElementById('funcInput');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+
+  document.querySelectorAll('.chip[data-expr]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const expr = chip.getAttribute('data-expr');
+      if (inp) inp.value = expr;
+      run();
+    });
+  });
+
+  window.fill = fill;
+  window.run = run;
+  window.calcPoint = calcPoint;
+  window.calcRange = calcRange;
+  window.zoomBy = zoomBy;
+  window.resetView = resetView;
+})();
+</script>
+</body>
+</html>
